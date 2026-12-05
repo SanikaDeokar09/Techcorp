@@ -1,0 +1,2 @@
+import db from './db.js';
+export async function audit(req,{userId=null,eventType,outcome='info',details={}}){try{await db.execute('INSERT INTO audit_logs(user_id,event_type,outcome,ip_address,user_agent,details) VALUES(?,?,?,?,?,?)',[userId,eventType,outcome,req.ip||null,String(req.get('user-agent')||'').slice(0,500)||null,JSON.stringify(details)]);}catch(err){console.error('Audit write failed:',err.message)}}

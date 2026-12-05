@@ -1,0 +1,56 @@
+CREATE DATABASE IF NOT EXISTS techcorp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE techcorp;
+CREATE TABLE IF NOT EXISTS users (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(120) NOT NULL,
+ email VARCHAR(254) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL,
+ role ENUM('employee','admin') NOT NULL DEFAULT 'employee',
+ status ENUM('active','disabled') NOT NULL DEFAULT 'active',
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ last_login_at DATETIME NULL,
+ INDEX idx_users_role_status(role,status)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS announcements (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ title VARCHAR(180) NOT NULL,
+ body TEXT NOT NULL,
+ created_by BIGINT UNSIGNED NOT NULL,
+ published_at DATETIME NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_announcements_creator FOREIGN KEY(created_by) REFERENCES users(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS notifications (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ title VARCHAR(180) NOT NULL,
+ body TEXT NOT NULL,
+ read_at DATETIME NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_notifications_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ INDEX idx_notifications_user_read(user_id,read_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS audit_logs (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NULL,
+ event_type VARCHAR(80) NOT NULL,
+ outcome ENUM('success','failure','info') NOT NULL DEFAULT 'info',
+ ip_address VARCHAR(45) NULL,
+ user_agent VARCHAR(500) NULL,
+ details JSON NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_audit_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL,
+ INDEX idx_audit_event_time(event_type,created_at),
+ INDEX idx_audit_user_time(user_id,created_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ token_hash CHAR(64) NOT NULL UNIQUE,
+ expires_at DATETIME NOT NULL,
+ used_at DATETIME NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_reset_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ INDEX idx_reset_expiry(expires_at)
+) ENGINE=InnoDB;

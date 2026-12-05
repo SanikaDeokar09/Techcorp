@@ -1,0 +1,4 @@
+import {audit} from './audit.js';
+export async function requireAuth(req,res,next){if(!req.session?.userId)return res.status(401).json({message:'Please sign in to continue.'});try{const [rows]=await (await import('./db.js')).default.execute('SELECT id,name,email,role,status FROM users WHERE id=? LIMIT 1',[req.session.userId]);const user=rows[0];if(!user||user.status!=='active'){req.session.destroy(()=>{});return res.status(401).json({message:'Your session is no longer valid. Please sign in again.'})}req.user=user;next()}catch(e){next(e)}}
+export function requireRole(...roles){return(req,res,next)=>{if(!req.user||!roles.includes(req.user.role))return res.status(403).json({message:'You do not have permission to perform this action.'});next()}}
+export async function authAudit(req,userId,eventType,outcome,details={}){return audit(req,{userId,eventType,outcome,details})}
